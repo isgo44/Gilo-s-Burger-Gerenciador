@@ -54,6 +54,9 @@ export default function IngredientManager({ ingredients, onUpdate }: Props) {
               name: formData.name, 
               totalPrice: parseFloat(formData.totalPrice), 
               totalQuantity: parseFloat(formData.totalQuantity),
+              // Se a quantidade total diminuiu para menos do que temos no estoque atual, ajustamos.
+              // Caso contrário, mantemos a quantidade atual como está.
+              currentQuantity: Math.min(ing.currentQuantity ?? parseFloat(formData.totalQuantity), parseFloat(formData.totalQuantity)),
               unitPrice,
               unitType: formData.unitType,
               updatedAt: Date.now()
@@ -67,6 +70,7 @@ export default function IngredientManager({ ingredients, onUpdate }: Props) {
         name: formData.name,
         totalPrice: parseFloat(formData.totalPrice),
         totalQuantity: parseFloat(formData.totalQuantity),
+        currentQuantity: parseFloat(formData.totalQuantity),
         unitPrice,
         unitType: formData.unitType,
         status: 'in_stock',
@@ -238,9 +242,11 @@ export default function IngredientManager({ ingredients, onUpdate }: Props) {
                   <div>
                     <h3 className="text-lg font-bold text-gray-800">{ing.name}</h3>
                     <div className="flex items-center gap-4 mt-1 text-sm font-medium">
-                      <span className="text-gray-400">{ing.totalQuantity} {ing.unitType}</span>
+                      <span className="text-gray-500 font-bold">Total: {ing.totalQuantity} {ing.unitType}</span>
                       <span className="w-1 h-1 rounded-full bg-gray-200" />
-                      <span className="text-brand-blue/80">R$ {ing.totalPrice.toFixed(2)} Total</span>
+                      <span className="text-gray-400 font-normal">Atual: {ing.currentQuantity ?? ing.totalQuantity} {ing.unitType}</span>
+                      <span className="w-1 h-1 rounded-full bg-gray-200" />
+                      <span className="text-brand-blue/80 font-bold">R$ {ing.totalPrice.toFixed(2)}</span>
                     </div>
                   </div>
                 </div>

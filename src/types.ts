@@ -12,10 +12,13 @@ export interface Ingredient {
   name: string;
   totalPrice: number;
   totalQuantity: number;
+  currentQuantity: number;
   unitPrice: number;
   unitType: UnitType;
   status: IngredientStatus;
   updatedAt: number;
+  minPrice?: number;
+  maxPrice?: number;
 }
 
 export interface FormulationItem {
@@ -31,4 +34,23 @@ export interface FinishedProduct {
   profitMargin: number; // Target percentage
   costPrice: number;
   updatedAt: number;
+}
+
+export interface SaleItem {
+  productId: string;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+}
+
+export interface Sale {
+  id: string;
+  items: SaleItem[];
+  totalAmount: number;
+  ingredientsDeducted: {
+    ingredientId: string;
+    amount: number;
+  }[];
+  timestamp: number;
 }

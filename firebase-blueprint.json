@@ -1,0 +1,67 @@
+{
+  "entities": {
+    "Ingredient": {
+      "title": "Ingredient",
+      "description": "Stock item ingredient",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "totalPrice": { "type": "number" },
+        "totalQuantity": { "type": "number" },
+        "currentQuantity": { "type": "number" },
+        "unitPrice": { "type": "number" },
+        "unitType": { "enum": ["UN", "KG", "L"] },
+        "status": { "enum": ["in_stock", "running_out", "out_of_stock"] },
+        "updatedAt": { "type": "number" },
+        "minPrice": { "type": "number" },
+        "maxPrice": { "type": "number" }
+      },
+      "required": ["id", "name", "totalPrice", "totalQuantity", "currentQuantity", "unitPrice", "unitType", "status", "updatedAt"]
+    },
+    "FinishedProduct": {
+      "title": "FinishedProduct",
+      "description": "Final product sold to customers",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "items": { "type": "array" },
+        "sellingPrice": { "type": "number" },
+        "profitMargin": { "type": "number" },
+        "costPrice": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["id", "name", "items", "sellingPrice", "profitMargin", "costPrice", "updatedAt"]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "Transaction record of a sale",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "productId": { "type": "string" },
+        "productName": { "type": "string" },
+        "quantity": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "ingredientsDeducted": { "type": "array" },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["id", "productId", "productName", "quantity", "totalAmount", "ingredientsDeducted", "timestamp"]
+    }
+  },
+  "firestore": {
+    "users/{userId}/ingredients": {
+      "schema": "Ingredient",
+      "description": "User specific ingredients"
+    },
+    "users/{userId}/products": {
+      "schema": "FinishedProduct",
+      "description": "User specific finished products"
+    },
+    "users/{userId}/sales": {
+      "schema": "Sale",
+      "description": "User specific sales records"
+    }
+  }
+}

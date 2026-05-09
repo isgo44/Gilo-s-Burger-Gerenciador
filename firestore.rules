@@ -1,0 +1,94 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidIngredient(data) {
+      return data.keys().hasAll(['id', 'name', 'totalPrice', 'totalQuantity', 'currentQuantity', 'unitPrice', 'unitType', 'status', 'updatedAt']) &&
+             data.id is string && data.id.size() <= 128 &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.totalPrice is number && data.totalPrice >= 0 &&
+             data.totalQuantity is number && data.totalQuantity >= 0 &&
+             data.currentQuantity is number && data.currentQuantity >= 0 &&
+             data.unitPrice is number && data.unitPrice >= 0 &&
+             data.unitType in ['UN', 'KG', 'L'] &&
+             data.status in ['in_stock', 'running_out', 'out_of_stock'] &&
+             data.updatedAt is number;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['id', 'name', 'items', 'sellingPrice', 'profitMargin', 'costPrice', 'updatedAt']) &&
+             data.id is string && data.id.size() <= 128 &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             data.items is list && data.items.size() <= 50 &&
+             data.sellingPrice is number && data.sellingPrice >= 0 &&
+             data.profitMargin is number &&
+             data.costPrice is number && data.costPrice >= 0 &&
+             data.updatedAt is number;
+    }
+
+    function isValidSale(data) {
+      return data.keys().hasAll(['id', 'productId', 'productName', 'quantity', 'totalAmount', 'ingredientsDeducted', 'timestamp']) &&
+             data.id is string && data.id.size() <= 128 &&
+             data.productId is string && data.productId.size() <= 128 &&
+             data.productName is string && data.productName.size() <= 100 &&
+             data.quantity is number && data.quantity > 0 &&
+             data.totalAmount is number && data.totalAmount >= 0 &&
+             data.ingredientsDeducted is list && data.ingredientsDeducted.size() <= 50 &&
+             data.timestamp is number;
+    }
+
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      match /ingredients/{ingredientId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(ingredientId) && isValidIngredient(incoming());
+        allow update: if isOwner(userId) && isValidIngredient(incoming()) && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['currentQuantity', 'status', 'updatedAt', 'name', 'totalPrice', 'totalQuantity', 'unitPrice', 'unitType', 'minPrice', 'maxPrice'])
+        );
+        allow delete: if isOwner(userId);
+      }
+
+      match /products/{productId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(productId) && isValidProduct(incoming());
+        allow update: if isOwner(userId) && isValidProduct(incoming()) && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'items', 'sellingPrice', 'profitMargin', 'costPrice', 'updatedAt'])
+        );
+        allow delete: if isOwner(userId);
+      }
+
+      match /sales/{saleId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(saleId) && isValidSale(incoming());
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}

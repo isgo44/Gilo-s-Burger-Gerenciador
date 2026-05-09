@@ -3,27 +3,74 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { Ingredient, FinishedProduct } from '../types';
-
-const INGREDIENTS_KEY = 'gilos_ingredients';
-const PRODUCTS_KEY = 'gilos_products';
+import { Ingredient, FinishedProduct, Sale } from '../types';
+import { db } from '../lib/firebase';
+import { collection, doc, getDocs, setDoc, deleteDoc, writeBatch, query, orderBy } from 'firebase/firestore';
 
 export const storageService = {
-  async getIngredients(): Promise<Ingredient[]> {
-    const data = localStorage.getItem(INGREDIENTS_KEY);
-    return data ? JSON.parse(data) : [];
+  async getIngredients(userId: string): Promise<Ingredient[]> {
+    const q = query(collection(db, `users/${userId}/ingredients`), orderBy('name'));
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => doc.data() as Ingredient);
   },
 
-  async saveIngredients(ingredients: Ingredient[]): Promise<void> {
-    localStorage.setItem(INGREDIENTS_KEY, JSON.stringify(ingredients));
+  async saveIngredient(userId: string, ingredient: Ingredient): Promise<void> {
+    await setDoc(doc(db, `users/${userId}/ingredients`, ingredient.id), ingredient);
   },
 
-  async getProducts(): Promise<FinishedProduct[]> {
-    const data = localStorage.getItem(PRODUCTS_KEY);
-    return data ? JSON.parse(data) : [];
+  async saveIngredients(userId: string, ingredients: Ingredient[]): Promise<void> {
+    const batch = writeBatch(db);
+    ingredients.forEach(ing => {
+      const ref = doc(db, `users/${userId}/ingredients`, ing.id);
+      batch.set(ref, ing);
+    });
+    await batch.commit();
   },
 
-  async saveProducts(products: FinishedProduct[]): Promise<void> {
-    localStorage.setItem(PRODUCTS_KEY, JSON.stringify(products));
+  async deleteIngredient(userId: string, id: string): Promise<void> {
+    await deleteDoc(doc(db, `users/${userId}/ingredients`, id));
   },
+
+  async getProducts(userId: string): Promise<FinishedProduct[]> {
+    const q = query(collection(db, `users/${userId}/products`));
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => doc.data() as FinishedProduct);
+  },
+
+  async saveProduct(userId: string, product: FinishedProduct): Promise<void> {
+    await setDoc(doc(db, `users/${userId}/products`, product.id), product);
+  },
+
+  async saveProducts(userId: string, products: FinishedProduct[]): Promise<void> {
+    const batch = writeBatch(db);
+    products.forEach(p => {
+      const ref = doc(db, `users/${userId}/products`, p.id);
+      batch.set(ref, p);
+    });
+    await batch.commit();
+  },
+
+  async deleteProduct(userId: string, id: string): Promise<void> {
+    await deleteDoc(doc(db, `users/${userId}/products`, id));
+  },
+
+  async getSales(userId: string): Promise<Sale[]> {
+    const q = query(collection(db, `users/${userId}/sales`), orderBy('timestamp', 'desc'));
+    const snapshot = await getDocs(q);
+    return snapshot.docs.map(doc => doc.data() as Sale);
+  },
+
+  async saveSale(userId: string, sale: Sale): Promise<void> {
+    await setDoc(doc(db, `users/${userId}/sales`, sale.id), sale);
+  },
+
+  async deleteSales(userId: string): Promise<void> {
+    const q = query(collection(db, `users/${userId}/sales`));
+    const snapshot = await getDocs(q);
+    const batch = writeBatch(db);
+    snapshot.docs.forEach(doc => {
+      batch.delete(doc.ref);
+    });
+    await batch.commit();
+  }
 };
